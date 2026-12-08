@@ -1,0 +1,137 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Le Tableau des pronos</title>
+<meta name="claude:search" content="Application de pronostics football, NBA, NFL et NHL. Matchs par jour avec probabilités, double chance, détail par match, combinés prudents et suivi des résultats. Style tableau d’affichage.">
+<style>
+:root{--bg:#eef0f7;--fg:#141a33;--card:#fff;--hi:#a85b00;--line:#cfd4e6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10142a;--fg:#eef0ff;--card:#1b2140;--hi:#ffc247;--line:#343c66;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10142a;--fg:#eef0ff;--card:#1b2140;--hi:#ffc247;--line:#343c66;color-scheme:dark}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif}main{max-width:36rem;margin:auto;padding:1rem}
+h1{font-size:1.9rem;margin:.2rem 0;font-stretch:condensed}nav{display:flex;gap:.4rem;overflow-x:auto;padding:.3rem 0}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:.4rem .7rem;white-space:nowrap;cursor:pointer}
+button.on{background:var(--hi);border-color:var(--hi);color:var(--bg);font-weight:700}
+details,.c{background:var(--card);border-radius:12px;margin:.6rem 0;padding:.7rem .9rem}summary{cursor:pointer;list-style:none}
+small{opacity:.75}.t{display:flex;justify-content:space-between;gap:.6rem}.t b:last-child{color:var(--hi);font-size:1.15rem}
+.bar{display:flex;height:7px;border-radius:4px;overflow:hidden;background:var(--line);margin-top:.4rem}.bar i{background:var(--hi)}.bar u{background:transparent}.bar s{background:var(--fg)}
+p{margin:.45rem 0}
+
+main{padding-bottom:6rem}header{position:sticky;top:env(safe-area-inset-top,0);background:var(--bg);z-index:2}
+.m{display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem;margin:.4rem 0}.m button{white-space:normal;line-height:1.2}.m b{display:block}
+.m .safe{border-color:var(--hi);border-width:2px}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:.5rem .5rem calc(.5rem + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:.5rem}
+input{font:inherit;width:6rem;padding:.4rem;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px}
+</style></head><body><main><header><h1>Le Tableau des pronos</h1><nav id="days"></nav><nav id="sports"></nav></header><small>Données du 8 décembre 2026, heures de Paris. Contour orange : probabilité d’au moins 65 %.</small><div id="list"></div></main><footer id="views"></footer><script>
+const D=`9|01:00|NBA|Atlanta|Boston|34.4|0|65.6||
+9|03:30|NBA|Memphis|San Antonio|24|0|76||
+9|01:00|NHL|Montréal|Vegas|50.6|0|49.4||
+9|01:00|NHL|Carolina|NY Rangers|73.9|0|26.1||
+9|01:00|NHL|Winnipeg|Philadelphie|55.1|0|44.9||
+9|01:00|NHL|Ottawa|Anaheim|62.5|0|37.5||
+9|01:00|NHL|Floride|Boston|57.4|0|42.6||
+9|01:30|NHL|Pittsburgh|Chicago|64.9|0|35.1||
+9|02:00|NHL|Minnesota|Edmonton|58.9|0|41.1||
+9|02:00|NHL|St. Louis|Colorado|49.1|0|50.9||
+9|02:00|NHL|Calgary|Nashville|43.7|0|56.3||
+9|04:00|NHL|San Jose|Seattle|54.8|0|45.2||
+11|02:15|NFL|New England|Minnesota|31.8|0|68.2||
+13|19:00|NFL|Baltimore|Tampa Bay|55.2|0|44.8||
+13|19:00|NFL|Cincinnati|Kansas City|42.6|0|57.4||
+13|19:00|NFL|Washington|Houston|40.5|0|59.5||
+13|19:00|NFL|Cleveland|Atlanta|67.3|0|32.7||
+13|19:00|NFL|NY Jets|Denver|40.2|0|59.8||
+13|19:00|NFL|Miami|Chicago|5.1|0|94.9||
+13|19:00|NFL|Philadelphie|Indianapolis|59.7|0|40.3||
+13|19:00|NFL|Carolina|La Nouvelle-Orléans|68.5|0|31.5||
+13|19:00|NFL|Detroit|Tennessee|78|0|22||
+8|18:45|Foot|Villarreal|Sabah|77|13.3|9.7||
+8|18:45|Foot|Viking|Feyenoord|39.6|24.2|36.2||
+8|21:00|Foot|AEK Athènes|Galatasaray|37.6|25.5|36.9||
+8|21:00|Foot|Bayern|Slavia Prague|77.5|13|9.5||
+8|21:00|Foot|Naples|Bruges|51.2|22.6|26.2||
+8|21:00|Foot|AS Rome|Sporting|61.3|19.6|19.1||
+8|21:00|Foot|Barcelone|Manchester City|46.2|22|31.8||
+8|21:00|Foot|Manchester United|Leipzig|45.6|23.2|31.2||
+8|21:00|Foot|Aston Villa|PSG|28.2|22.8|49||
+9|18:45|Foot|Betis|Como|35.7|24.7|39.6||
+9|18:45|Foot|Slovan|Shakhtar|21.2|22.9|55.9||
+9|21:00|Foot|Arsenal|Real Madrid|43|24.3|32.7||
+9|21:00|Foot|Liverpool|Porto|61|19.9|19.1||
+9|21:00|Foot|Dortmund|Inter|38.7|24.3|37||
+9|21:00|Foot|PSV|Atlético|30.5|23.6|45.9||
+9|21:00|Foot|LASK|Fenerbahçe|34.8|25.1|40.1||
+9|21:00|Foot|Lens|Bodø/Glimt|40.9|23.8|35.3||
+9|21:00|Foot|Stuttgart|Lille|51.5|23.1|25.4||
+12||Foot|PSG|Paris FC|51|25|24|1.6,1.03|13 matchs, buts pour-contre : 29-12 et 21-11
+12||Foot|Brest|Troyes|70|18|12|2.29,.84|13 matchs : 23-16 et 12-24
+13||Foot|Lyon|Marseille|43|25|32|1.54,1.31|13 matchs : 19-13 et 27-17
+12||Foot|Arsenal|Bournemouth|52|26|22|1.49,.86|14 matchs : 21-11 et 20-17
+12||Foot|Liverpool|Leeds|40|29|31|1.18,1.01|14 matchs : 21-15 et 19-12
+12||Foot|Manchester City|Chelsea|57|20|23|2.34,1.45|14 matchs : 27-17 et 27-24
+13||Foot|Real Madrid|Osasuna|85|10|5|3.16,.67|13 matchs : 33-11 et 13-23
+13||Foot|Inter|Torino|71|15|14|3.11,1.41|14 matchs : 40-21 et 18-22
+13||Foot|Juventus|Monza|63|18|19|2.45,1.28|14 matchs : 23-15 et 22-29
+12||Foot|Dortmund|Augsbourg|52|23|25|1.85,1.22|12 matchs : 19-9 et 29-21
+12||Foot|Hoffenheim|Bayern|16|18|66|1.07,2.34|12 matchs : 17-23 et 31-10`.split('\n').map(l=>l.split('|'));
+const R={NBA:'Atlanta 107-98 Philadelphie;Detroit 103-117 Boston;Dallas 122-129 San Antonio;Portland 88-102 Memphis',
+NHL:'Montréal 1-2 Ottawa;NY Rangers 2-9 New Jersey;NY Rangers 3-4 Colorado;Carolina 4-3 Toronto;Vegas 3-2 Winnipeg;Anaheim 4-3 Winnipeg;Minnesota 2-1 Philadelphie;Chicago 2-4 Edmonton;Pittsburgh 3-2 San Jose;St. Louis 5-4 Nashville;Seattle 5-3 Buffalo;Calgary 3-10 Washington;NY Islanders 1-2 Colorado',
+NFL:'New England 26-24 Buffalo;Minnesota 30-17 Carolina;Cleveland 27-10 Cincinnati;Denver 41-10 Miami;Chicago 27-9 Jacksonville;Atlanta 12-20 Detroit;Tennessee 27-20 Washington;Arizona 39-38 Philadelphie;Tampa Bay 20-12 LA Chargers;New Orleans 20-33 Green Bay;Pittsburgh 13-10 Houston'};
+let S={};try{S=JSON.parse(localStorage.tab2)||{}}catch(e){}
+S.adj=S.adj||{};S.done=S.done||{};S.out=S.out||{};S.slip=S.slip||{};
+const save=()=>{try{localStorage.tab2=JSON.stringify(S)}catch(e){}},$=i=>document.getElementById(i),f=x=>Math.round(x*100)+' %';
+const pois=l=>{let p=[Math.exp(-l)];for(let i=1;i<11;i++)p[i]=p[i-1]*l/i;return p};
+function grid(x,y){const A=pois(x),B=pois(y),G=[];let t=0;A.forEach((a,i)=>B.forEach((b,j)=>{G.push([i,j,a*b]);t+=a*b}));G.forEach(c=>c[2]/=t);return G}
+const sum=(G,c)=>G.reduce((v,[i,j,p])=>v+(c(i,j)?p:0),0),C={};
+function fit(h,a){let best=9,r;for(let x=.5;x<4.2;x+=.05)for(let y=.3;y<2.8;y+=.05){const G=grid(x,y),e=(sum(G,(i,j)=>i>j)-h)**2+(sum(G,(i,j)=>i<j)-a)**2;if(e<best){best=e;r=[x,y]}}return r}
+function model(m,n){const[d,t,s,h,a,ph,pd,pa,lam,info]=m,id=d+s+h+a,o=S.out[id]||[0,0,0,0],adj=(S.adj[s+':'+h]||0)-(S.adj[s+':'+a]||0);
+let M,top='';
+if(s=='Foot'){const[x0,y0]=C[n]||(C[n]=lam?lam.split(',').map(Number):fit(ph/100,pa/100));
+const x=x0*Math.exp(adj/2)*.85**o[0]*1.12**o[3],y=y0*Math.exp(-adj/2)*.85**o[2]*1.12**o[1],G=grid(x,y);
+const q=c=>sum(G,c),w=q((i,j)=>i>j),z=q((i,j)=>i==j),l=1-w-z,b=q((i,j)=>i&&j),o2=q((i,j)=>i+j>2),o1=q((i,j)=>i+j>1),u=q((i,j)=>i+j<4);
+M={'Résultat':[[h,w,'1'],['Nul',z,'N'],[a,l,'2']],'Double chance':[[h+' ou nul',w+z,'1N'],[a+' ou nul',l+z,'N2'],['Pas de nul',w+l,'12']],
+'Les deux équipes marquent':[['Oui',b,'by'],['Non',1-b,'bn']],'Nombre de buts':[['Plus de 1,5',o1,'o1'],['Plus de 2,5',o2,'o2'],['Moins de 2,5',1-o2,'u2'],['Moins de 3,5',u,'u3']]};
+const T=G.sort((p,q)=>q[2]-p[2]).slice(0,3);top=T.map(c=>c[0]+'-'+c[1]+' ('+f(c[2])+')').join(', ')+'. Cumul : '+f(T.reduce((v,c)=>v+c[2],0))}
+else{const e=Math.log(ph/pa)+adj-.25*(o[0]+o[1])+.25*(o[2]+o[3]),w=1/(1+Math.exp(-e));M={'Vainqueur':[[h,w,'1'],[a,1-w,'2']]}}
+const all=Object.entries(M).flatMap(([k,v])=>v.map(([l,p,c])=>({l:(k.startsWith('Les')?'Les deux marquent : ':'')+l,p,c})));
+const safe=all.filter(c=>c.p>=.65&&c.p<=.88).sort((a,b)=>b.p-a.p)[0];
+return{id,d,t,s,h,a,M,all,safe,top,info,o}}
+const names={8:'Mar. 8',9:'Mer. 9',11:'Ven. 11',12:'Sam. 12',13:'Dim. 13'};let view='Matchs',day='8',sp='Tous',open='';
+const btn=(l,k,v,on)=>`<button data-k="${k}" data-v="${v}" class="${on?'on':''}">${l}</button>`;
+function card(g){const sl=S.slip[g.id],main=Object.values(g.M)[0];
+let x='';for(const[k,v]of Object.entries(g.M))x+=`<p><b>${k}</b></p><div class="m">${v.map(([l,p,c])=>`<button data-k="pick" data-v="${c}" class="${sl==c?'on':p>=.65?'safe':''}">${l}<b>${f(p)}</b></button>`).join('')}</div>`;
+if(g.top)x+=`<p>Scores exacts : ${g.top}</p>`;
+x+=`<p><b>L’algorithme ${g.safe?`jouerait : ${g.safe.l} (${f(g.safe.p)}), si la cote dépasse ${(1/g.safe.p).toFixed(2)}`:'passerait ce match'}.</b></p><p><b>Absences clés</b> <small>(touche pour ajouter, 0 à 3)</small></p><div class="m">`;
+const labels=g.s=='Foot'?['attaquant','défenseur']:['cadre','autre cadre'];
+[g.h,g.a].forEach((n,t)=>labels.forEach((l,j)=>x+=btn(`${n}, ${l}<b>${g.o[t*2+j]}</b>`,'out',t*2+j,g.o[t*2+j])));
+x+='</div>';if(g.info)x+=`<p><small>${g.info}</small></p>`;
+for(const n of[g.h,g.a]){const l=(R[g.s]||'').split(';').filter(r=>r.startsWith(n+' ')||r.endsWith(' '+n)).join(', ');if(l)x+=`<p><small>Derniers résultats relevés : ${l}</small></p>`}
+x+=S.done[g.id]?'<p>Résultat noté.</p>':`<p>Qui a gagné ?</p><div class="m">${btn(g.h,'res',1)}${g.s=='Foot'?btn('Nul','res',0.5):''}${btn(g.a,'res',0)}</div>`;
+return`<details data-id="${g.id}" ${open==g.id?'open':''}><summary><div class="t"><b>${g.h} – ${g.a}</b><b>${g.safe?f(g.safe.p):'–'}</b></div><small>${g.s} ${g.t} · ${g.safe?g.safe.l:'à éviter'} · ${main.map(c=>f(c[1])).join(' / ')}</small></summary>${x}</details>`}
+const ticket=(title,L)=>{const p=L.reduce((v,[g,c])=>v*c.p,1);return`<div class="c"><div class="t"><b>${title}</b><b>${f(p)}</b></div>${L.map(([g,c])=>`<p>${g.h} – ${g.a} : ${c.l} (${f(c.p)})</p>`).join('')}<small>Perdu environ ${f(1-p)} du temps. Cote totale minimale utile : ${(1/p).toFixed(2)}</small></div>`};
+function draw(){const all=D.map(model),G=all.filter(g=>g.d==day);
+const mine=all.filter(g=>S.slip[g.id]).map(g=>[g,g.all.find(c=>c.c==S.slip[g.id])]);
+$('views').innerHTML=['Matchs','Combinés','Mon ticket','Bilan'].map(v=>btn(v=='Mon ticket'?v+' ('+mine.length+')':v,'view',v,view==v)).join('');
+$('days').innerHTML=view=='Matchs'||view=='Combinés'?Object.entries(names).map(([v,l])=>btn(l,'day',v,day==v)).join(''):'';
+$('sports').innerHTML=view=='Matchs'?['Tous','Foot','NBA','NFL','NHL'].map(v=>btn(v,'sp',v,sp==v)).join(''):'';
+let h='';
+if(view=='Matchs')h=G.filter(g=>sp=='Tous'||g.s==sp).sort((a,b)=>(b.safe?.p||0)-(a.safe?.p||0)).map(card).join('')||'<p>Aucun match chargé pour ce choix.</p>';
+else if(view=='Combinés'){const open_=G.filter(g=>!S.done[g.id]);
+const best=(codes,min)=>open_.map(g=>[g,g.all.filter(c=>codes.includes(c.c)&&c.p>=min&&c.p<=.88).sort((a,b)=>b.p-a.p)[0]]).filter(x=>x[1]).sort((a,b)=>b[1].p-a[1].p);
+const any=best(['1','N','2','1N','N2','12','by','bn','o1','o2','u2','u3'],.65),res=best(['1','2','1N','N2','12'],.65),buts=best(['by','bn','o1','o2','u2','u3'],.6),both=best(['by','bn'],.55);
+const used=new Set(),mix=[];for(let i=0;i<4;i++){const x=(i%2?buts:res).find(x=>!used.has(x[0].id));if(x){used.add(x[0].id);mix.push(x)}}
+h=[['Prudent',any,2],['Prudent',any,3],['Élargi',any,4],['Gros combiné',any,5],['Résultats et double chance',res,3],['Spécial buts',buts,2],['Spécial buts',buts,3],['Les deux équipes marquent',both,2],['Les deux équipes marquent',both,3],['Mixte résultats et buts',mix,4]].filter(([t,L,n])=>L.length>=n).map(([t,L,n])=>ticket(t+' ('+n+')',L.slice(0,n))).join('')||'<p>Pas assez de choix solides ce jour-là.</p>'}
+else if(view=='Mon ticket')h=mine.length?ticket('Mon ticket',mine)+`<p>Cote proposée : <input id="cote" type="number" step="0.01"></p><p id="avis"></p>${btn('Vider le ticket','clear',1)}`:'<p>Ouvre un match et touche un pari pour l’ajouter ici.</p>';
+else{const v=Object.values(S.done).filter(r=>r.ok!==null),w=v.filter(r=>r.ok).length;h=`<div class="c">${v.length?`${w} choix réussis sur ${v.length} (${f(w/v.length)})`:'Aucun résultat noté.'}${v.map(r=>`<p><small>${r.n} : ${r.ok?'gagné':'perdu'}</small></p>`).join('')}</div>`}
+$('list').innerHTML=h;
+if($('cote'))$('cote').oninput=e=>{const p=mine.reduce((v,[g,c])=>v*c.p,1),c=+e.target.value;$('avis').textContent=c>1?(c*p>1?'Avantage théorique selon le modèle.':'Perdant à long terme selon le modèle.'):''}}
+document.body.onclick=e=>{const s=e.target.closest('summary');if(s){const d=s.parentNode;open=d.open?'':d.dataset.id;return}
+const b=e.target.closest('button');if(!b)return;const{k,v}=b.dataset,id=b.closest('details')?.dataset.id;
+if(k=='view')view=v;if(k=='day')day=v;if(k=='sp')sp=v;if(k=='clear')S.slip={};
+if(id){open=id;const n=D.findIndex(m=>m[0]+m[2]+m[3]+m[4]==id),g=model(D[n],n);
+if(k=='pick'){if(S.slip[id]==v)delete S.slip[id];else S.slip[id]=v}
+if(k=='out'){const o=[...g.o];o[v]=(o[v]+1)%4;S.out[id]=o}
+if(k=='res'){const r=+v,main=Object.values(g.M)[0],exp=main[0][1]+(g.s=='Foot'?main[1][1]/2:0),d=.3*(r-exp);
+S.adj[g.s+':'+g.h]=(S.adj[g.s+':'+g.h]||0)+d;S.adj[g.s+':'+g.a]=(S.adj[g.s+':'+g.a]||0)-d;
+const won={1:['1','1N','12'],0.5:['N','1N','N2'],0:['2','N2','12']}[r],c=g.safe?.c;
+S.done[id]={n:g.h+' – '+g.a,ok:c&&['1','N','2','1N','N2','12'].includes(c)?won.includes(c):null}}}
+save();draw()};
+draw();
+</script></body></html>
